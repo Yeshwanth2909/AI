@@ -1,0 +1,62 @@
+from flask import Flask, request
+from math import sqrt
+
+app = Flask(__name__)
+
+data = [
+    ([1, 1], "A"),
+    ([1, 2], "A"),
+    ([2, 1], "A"),
+    ([2, 2], "A"),
+    ([6, 6], "B"),
+    ([6, 7], "B"),
+    ([7, 6], "B"),
+    ([7, 7], "B")
+]
+
+def knn(test, k=3):
+    distances = []
+
+    for features, label in data:
+        distance = sqrt(
+            (test[0] - features[0]) ** 2 +
+            (test[1] - features[1]) ** 2
+        )
+
+        distances.append((distance, label))
+
+    distances.sort()
+
+    neighbors = distances[:k]
+
+    votes = {}
+
+    for distance, label in neighbors:
+        votes[label] = votes.get(label, 0) + 1
+
+    return max(votes, key=votes.get)
+
+@app.route("/", methods=["GET", "POST"])
+def home():
+    result = ""
+
+    if request.method == "POST":
+        x = float(request.form["x"])
+        y = float(request.form["y"])
+
+        prediction = knn([x, y])
+
+        result = "Predicted Class: " + prediction
+
+    return f"""
+    <h2>Machine Learning - KNN</h2>
+    <form method="post">
+        X Value: <input type="number" step="any" name="x" value="5"><br><br>
+        Y Value: <input type="number" step="any" name="y" value="5"><br><br>
+        <button type="submit">Predict</button>
+    </form>
+    <h3>{result}</h3>
+    """
+
+if __name__ == "__main__":
+    app.run(debug=True)
