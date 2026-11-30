@@ -1,0 +1,103 @@
+from flask import Flask, request
+import math
+
+app = Flask(__name__)
+
+def check_winner(board):
+    wins = [
+        (0,1,2), (3,4,5), (6,7,8),
+        (0,3,6), (1,4,7), (2,5,8),
+        (0,4,8), (2,4,6)
+    ]
+
+    for a, b, c in wins:
+        if board[a] == board[b] == board[c] != '-':
+            return board[a]
+
+    return None
+
+def minimax(board, is_max, alpha, beta):
+    winner = check_winner(board)
+
+    if winner == 'X':
+        return 1
+    if winner == 'O':
+        return -1
+    if '-' not in board:
+        return 0
+
+    if is_max:
+        best = -math.inf
+
+        for i in range(9):
+            if board[i] == '-':
+                board[i] = 'X'
+                score = minimax(board, False, alpha, beta)
+                board[i] = '-'
+
+                best = max(best, score)
+                alpha = max(alpha, best)
+
+                if beta <= alpha:
+                    break
+
+        return best
+
+    else:
+        best = math.inf
+
+        for i in range(9):
+            if board[i] == '-':
+                board[i] = 'O'
+                score = minimax(board, True, alpha, beta)
+                board[i] = '-'
+
+                best = min(best, score)
+                beta = min(beta, best)
+
+                if beta <= alpha:
+                    break
+
+        return best
+
+def best_move(board):
+    best = -math.inf
+    move = -1
+
+    for i in range(9):
+        if board[i] == '-':
+            board[i] = 'X'
+            score = minimax(board, False, -math.inf, math.inf)
+            board[i] = '-'
+
+            if score > best:
+                best = score
+                move = i
+
+    return move + 1
+
+@app.route("/", methods=["GET", "POST"])
+def home():
+    result = ""
+
+    if request.method == "POST":
+        board = list(request.form["board"].upper())
+
+        if len(board) != 9 or any(c not in "XO-" for c in board):
+            result = "Enter exactly 9 characters using X, O and -."
+        elif check_winner(board):
+            result = "Game already has a winner."
+        else:
+            result = "Best move position: " + str(best_move(board))
+
+    return f"""
+    <h2>Minimax Tic-Tac-Toe</h2>
+    <form method="post">
+        Board: <input name="board" value="X-O--O---"><br><br>
+        <button type="submit">Find Best Move</button>
+    </form>
+    <h3>{result}</h3>
+    """
+
+if __name__ == "__main__":
+    app.run(debug=True)
