@@ -1,0 +1,59 @@
+from flask import Flask, request
+from collections import deque
+
+app = Flask(__name__)
+
+def blocks_world(start, goal):
+    queue = deque([start])
+    visited = {start}
+    parent = {start: None}
+
+    while queue:
+        state = queue.popleft()
+
+        if state == goal:
+            return "Goal Reached: " + str(state)
+
+        for i in range(len(state)):
+            new_state = list(state)
+            block = new_state.pop(i)
+
+            for j in range(len(new_state) + 1):
+                temp = new_state.copy()
+                temp.insert(j, block)
+                new_state_tuple = tuple(temp)
+
+                if new_state_tuple not in visited:
+                    visited.add(new_state_tuple)
+                    parent[new_state_tuple] = state
+                    queue.append(new_state_tuple)
+
+    return "No plan found"
+
+@app.route("/", methods=["GET", "POST"])
+def home():
+    result = ""
+
+    if request.method == "POST":
+        start = tuple(request.form["start"].split(","))
+        goal = tuple(request.form["goal"].split(","))
+
+        if len(start) == len(goal) and set(start) == set(goal):
+            result = blocks_world(start, goal)
+        else:
+            result = "Enter the same blocks in both states."
+
+    return f"""
+    <h2>Blocks World Planning</h2>
+    <form method="post">
+        Initial State:
+        <input name="start" value="A,B,C"><br><br>
+        Goal State:
+        <input name="goal" value="C,B,A"><br><br>
+        <button type="submit">Plan</button>
+    </form>
+    <h3>{result}</h3>
+    """
+
+if __name__ == "__main__":
+    app.run(debug=True)
