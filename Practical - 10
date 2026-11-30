@@ -1,0 +1,72 @@
+from flask import Flask, request
+
+app = Flask(__name__)
+
+def value_iteration(rows, cols):
+    gamma = 0.9
+    values = [[0 for j in range(cols)] for i in range(rows)]
+
+    actions = [
+        (-1, 0), (1, 0),
+        (0, -1), (0, 1)
+    ]
+
+    goal = (rows-1, cols-1)
+
+    for iteration in range(100):
+        new_values = [row[:] for row in values]
+
+        for r in range(rows):
+            for c in range(cols):
+
+                if (r, c) == goal:
+                    continue
+
+                best = -float("inf")
+
+                for dr, dc in actions:
+                    nr = r + dr
+                    nc = c + dc
+
+                    if 0 <= nr < rows and 0 <= nc < cols:
+                        if (nr, nc) == goal:
+                            value = 10
+                        else:
+                            value = -1 + gamma * values[nr][nc]
+
+                        best = max(best, value)
+
+                new_values[r][c] = best
+
+        values = new_values
+
+    return "\n".join(
+        " ".join(f"{v:.2f}" for v in row)
+        for row in values
+    )
+
+@app.route("/", methods=["GET", "POST"])
+def home():
+    result = ""
+
+    if request.method == "POST":
+        rows = int(request.form["rows"])
+        cols = int(request.form["cols"])
+
+        if 2 <= rows <= 8 and 2 <= cols <= 8:
+            result = value_iteration(rows, cols)
+        else:
+            result = "Enter dimensions between 2 and 8."
+
+    return f"""
+    <h2>Value Iteration Grid World</h2>
+    <form method="post">
+        Rows: <input type="number" name="rows" value="3"><br>
+        Columns: <input type="number" name="cols" value="3"><br>
+        <button type="submit">Calculate</button>
+    </form>
+    <pre>{result}</pre>
+    """
+
+if __name__ == "__main__":
+    app.run(debug=True)
