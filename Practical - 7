@@ -1,0 +1,64 @@
+from flask import Flask, request
+
+app = Flask(__name__)
+
+data = [
+    ("sunny", "no"),
+    ("sunny", "no"),
+    ("overcast", "yes"),
+    ("rainy", "yes"),
+    ("rainy", "yes"),
+    ("sunny", "yes"),
+    ("overcast", "yes"),
+    ("rainy", "no")
+]
+
+def naive_bayes(weather):
+    classes = ["yes", "no"]
+    scores = {}
+
+    for cls in classes:
+        total = sum(1 for w, c in data if c == cls)
+
+        prior = total / len(data)
+
+        count = sum(
+            1 for w, c in data
+            if w == weather and c == cls
+        )
+
+        likelihood = (count + 1) / (total + 3)
+
+        scores[cls] = prior * likelihood
+
+    prediction = max(scores, key=scores.get)
+
+    if prediction == "yes":
+        return "Prediction: Go Outside"
+    else:
+        return "Prediction: Stay Inside"
+
+@app.route("/", methods=["GET", "POST"])
+def home():
+    result = ""
+
+    if request.method == "POST":
+        weather = request.form["weather"].lower()
+
+        if weather in ["sunny", "rainy", "overcast"]:
+            result = naive_bayes(weather)
+        else:
+            result = "Enter sunny, rainy or overcast."
+
+    return f"""
+    <h2>Naive Bayes Classifier</h2>
+    <form method="post">
+        Weather:
+        <input name="weather" value="sunny">
+        <button type="submit">Predict</button>
+    </form>
+    <h3>{result}</h3>
+    """
+
+if __name__ == "__main__":
+    app.run(debug=True)
