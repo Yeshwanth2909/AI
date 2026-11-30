@@ -1,0 +1,71 @@
+from flask import Flask, request
+
+app = Flask(__name__)
+
+def forward_chaining(facts, rules, query):
+    known = set(facts)
+
+    while True:
+        new_fact = False
+
+        for premises, conclusion in rules:
+            if all(p in known for p in premises):
+                if conclusion not in known:
+                    known.add(conclusion)
+                    new_fact = True
+
+        if not new_fact:
+            break
+
+    if query in known:
+        return "Query is TRUE"
+
+    return "Query is FALSE"
+
+@app.route("/", methods=["GET", "POST"])
+def home():
+    result = ""
+
+    if request.method == "POST":
+        facts = request.form["facts"].split(",")
+
+        rules = []
+
+        for line in request.form["rules"].splitlines():
+            if "->" in line:
+                left, right = line.split("->")
+
+                premises = [
+                    x.strip() for x in left.split(",")
+                ]
+
+                rules.append((premises, right.strip()))
+
+        query = request.form["query"].strip()
+
+        result = forward_chaining(
+            [x.strip() for x in facts],
+            rules,
+            query
+        )
+
+    return f"""
+    <h2>Propositional Logic</h2>
+    <form method="post">
+        Facts:
+        <input name="facts" value="rain,cold"><br><br>
+
+        Rules:
+        <textarea name="rules">rain -> wet
+wet,cold -> slippery</textarea><br><br>
+
+        Query:
+        <input name="query" value="slippery"><br><br>
+
+        <button type="submit">Check</button>
+    </form>
+    <h3>{result}</h3>
+    """
+
+if __name__ == "__main__":
+    app.run(debug=True)
